@@ -1,4 +1,4 @@
-# Project 2 — AI-Powered Customer Support Automation
+# AI-Powered Customer Support Automation
 
 This repository is a compact Python reference implementation derived from the supplied project report for the **AI-Powered Customer Support Automation** system using a fine-tuned LLM and multi-agent architecture.
 
