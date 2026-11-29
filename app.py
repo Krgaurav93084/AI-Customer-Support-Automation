@@ -45,8 +45,6 @@ class RouterAgent:
             risk.append("fraud_suspected")
         if any(x in text for x in ["angry", "terrible", "lawyer", "cancel everything"]):
             risk.append("negative_sentiment")
-        if "$" in text:
-            risk.append("high_value")
 
         if "refund" in text:
             intent = "refund_request"
@@ -134,33 +132,27 @@ class SupportAutomation:
             return state
 
         if state.intent == "cancellation":
-            Guardrails.validate_action("cancel_order", {}, state.risk_flags)
-            state.tool_result = self.tools.cancel_order(customer_id)
-            state.response = (
-                f"Your order {state.tool_result['order_id']} has been cancelled. "
-                f"Any applicable refund is expected within {state.tool_result['refund_timeline']}."
-            )
+            state.escalated = True
+            state.response = "Cancellation requires human confirmation; no action was executed."
             return state
 
         if state.intent == "refund_request":
             # The demo requires an explicit amount; ambiguous requests escalate.
             import re
-            match = re.search(r"\$?\s*(\d+(?:\.\d+)?)", message)
+            match = re.search(r"(?:\$\s*|\bUSD\s+)(\d+(?:\.\d{1,2})?)(?![\d.,])|\b(\d+(?:\.\d{1,2})?)\s*(?:dollars|USD)\b", message, re.I)
             if not match:
                 state.escalated = True
                 state.response = "I need a support specialist to review the refund request."
                 return state
 
-            amount = float(match.group(1))
+            amount = float(match.group(1) or match.group(2))
             try:
                 Guardrails.validate_action(
                     "initiate_refund", {"amount": amount}, state.risk_flags
                 )
-                state.tool_result = self.tools.initiate_refund(customer_id, amount)
-                state.response = (
-                    f"Your refund of ${amount:.2f} has been initiated. "
-                    f"Reference: {state.tool_result['refund_id']}."
-                )
+                state.escalated = True
+                state.tool_result = {"proposed_action": "initiate_refund", "amount": amount, "status": "pending_human_approval"}
+                state.response = "Refund proposal requires human approval; no refund was executed."
             except (PermissionError, ValueError) as exc:
                 state.escalated = True
                 state.response = f"This request needs human review: {exc}"
