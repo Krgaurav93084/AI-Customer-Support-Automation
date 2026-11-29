@@ -11,10 +11,10 @@ The report describes a production system based on Llama 3 8B, LoRA/QLoRA, LangGr
 - Risk flags
 - FAQ handling
 - Order-status action
-- Cancellation action
-- Refund action
+- Cancellation escalation
+- Refund proposal with required human approval
 - Tool allow-list
-- Server-side refund limit
+- Server-side refund proposal limit
 - Human-in-the-loop escalation
 - FastAPI API
 - Mock internal APIs
@@ -111,7 +111,7 @@ http://localhost:8001/docs
 The project report emphasizes that business rules must not depend only on model reasoning. This demo follows the same principle:
 
 - Only approved tools can be called.
-- Refund amounts above the configured limit are blocked.
+- Refund amounts above the configured limit are blocked; all eligible refund proposals and cancellations still require human approval. No real transactions execute.
 - Fraud-risk requests are escalated.
 - Low-confidence intents are escalated.
 - Unknown or ambiguous requests are escalated.
@@ -126,6 +126,10 @@ export REFUND_LIMIT=75
 ## Mapping to the supplied report
 
 The report specifies a fine-tuned Llama 3 8B model, QLoRA, LangGraph specialized agents, structured tool calling, guardrails, human escalation, vLLM, 4-bit quantization, GKE/GCP, Zendesk, CI/CD and monitoring. The demo focuses on the most interview-relevant orchestration and safety logic and uses local mock components so it can run without proprietary systems.
+
+## Reproducible evaluation
+
+Run `python evaluation.py` for eight synthetic routing, escalation and no-mutation cases plus a tool allow-list check. This is a rule-based demo benchmark, not LLM fine-tuning, live API testing, or a production resolution-rate measurement. Customer identifiers are mock inputs; real authentication and durable approval workflows remain unimplemented.
 
 ## Suggested production extensions
 
